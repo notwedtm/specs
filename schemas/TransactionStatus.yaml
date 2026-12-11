@@ -1,0 +1,30 @@
+title: TransactionStatus
+description: Execution and confirmation status of one transaction.
+type: object
+required: [slot, confirmations, err, status, confirmationStatus]
+properties:
+  slot: { $ref: '#/components/schemas/Slot' }
+  confirmations:
+    oneOf:
+      - { $ref: '#/components/schemas/U64' }
+      - type: 'null'
+  err:
+    oneOf:
+      - { $ref: '#/components/schemas/TransactionError' }
+      - type: 'null'
+  status:
+    description: >-
+      Transaction execution result, as {"Ok": null} or
+      {"Err": TransactionError}.
+    oneOf:
+      - title: Ok
+        type: object
+        required: [Ok]
+        properties:
+          Ok: { type: 'null' }
+      - title: Err
+        type: object
+        required: [Err]
+        properties:
+          Err: { $ref: '#/components/schemas/TransactionError' }
+  confirmationStatus: { $ref: '#/components/schemas/ConfirmationStatus' }

@@ -32,34 +32,7 @@ result:
         type: array
         items:
           oneOf:
-            - type: object
-              required: [slot, confirmations, err, status, confirmationStatus]
-              properties:
-                slot: { $ref: '#/components/schemas/Slot' }
-                confirmations:
-                  oneOf:
-                    - { $ref: '#/components/schemas/U64' }
-                    - type: 'null'
-                err:
-                  oneOf:
-                    - { $ref: '#/components/schemas/TransactionError' }
-                    - type: 'null'
-                status:
-                  description: >-
-                    Transaction execution result, as {"Ok": null} or
-                    {"Err": TransactionError}.
-                  oneOf:
-                    - title: Ok
-                      type: object
-                      required: [Ok]
-                      properties:
-                        Ok: { type: 'null' }
-                    - title: Err
-                      type: object
-                      required: [Err]
-                      properties:
-                        Err: { $ref: '#/components/schemas/TransactionError' }
-                confirmationStatus: { $ref: '#/components/schemas/ConfirmationStatus' }
+            - $ref: '#/components/schemas/TransactionStatus'
             - type: 'null'
               description: The node has no status for this signature at the requested search scope.
 errors:

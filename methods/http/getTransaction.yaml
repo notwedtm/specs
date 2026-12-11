@@ -1,14 +1,17 @@
 name: getTransaction
 status: standard
-summary: Returns transaction details for a confirmed transaction signature.
+summary: Returns transaction details by signature or by transaction ID and landing slot.
 params:
   - name: signature
     required: true
-    summary: Transaction signature to look up.
-    schema: { $ref: '#/components/schemas/Signature' }
+    summary: Transaction signature or transaction ID to look up.
+    schema:
+      anyOf:
+        - $ref: '#/components/schemas/Signature'
+        - $ref: '#/components/schemas/TransactionId'
   - name: config
     required: false
-    summary: Configuration object, or a bare encoding string (deprecated).
+    summary: Configuration object, or a deprecated bare encoding string for signature lookup.
     schema:
       oneOf:
         - title: Config
@@ -22,6 +25,12 @@ params:
                 it means only legacy transactions are acceptable.
               allOf:
                 - $ref: '#/components/schemas/U8'
+            slot:
+              description: >-
+                Exact landing slot. Optional for signature lookup and required
+                in the config object for ID lookup.
+              allOf:
+                - $ref: '#/components/schemas/Slot'
         - title: DeprecatedEncoding
           description: >-
             A bare encoding string in place of the config object. Accepted by
@@ -61,6 +70,11 @@ result:
 errors:
   - $ref: '#/components/errors/UnsupportedTransactionVersion'
   - $ref: '#/components/errors/TransactionHistoryNotAvailable'
+  - $ref: '#/components/errors/BlockCleanedUp'
+  - $ref: '#/components/errors/BlockNotAvailable'
+  - $ref: '#/components/errors/SlotSkipped'
+  - $ref: '#/components/errors/LongTermStorageSlotSkipped'
+  - $ref: '#/components/errors/BlockStatusNotAvailableYet'
   - $ref: '#/components/errors/InvalidParams'
 examples:
   - name: base64Encoded
@@ -100,7 +114,43 @@ examples:
     result:
       name: transaction
       value: null
+  - name: id-at-landing-slot
+    summary: "Saved-slot historical lookup by ID."
+    params:
+      - name: signature
+        value: "6dc39419fdd300318129027821a18c48a167cbadf49fcde9b77d4c014b932832"
+      - name: config
+        value:
+          slot: 4211
+          encoding: base64
+          maxSupportedTransactionVersion: 0
+    result:
+      name: transaction
+      value: {"slot": 4211, "blockTime": 1765000000, "version": "legacy", "transactionIndex": 3, "transaction": ["Ad93LUWCtNFQAJF5lTVPmmQZYgjhS2881yW+eZ+VVXdcjnevtKSjcXGlW2jod3f4LB3JZaBKO5zGZhdfbRnCm6gBAAEDdL/4QYS2CWMdqrFPZLNujpYLXoTivLq4XQPaqxMXMjRIxYK3XrJtO4EYZ2EXklJQyUD1whZn050q+bpMEjp6FQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVRJ/SnFAw0PQKwfpv88vuJ2ow+k9glf62HVR8MpobfUBAgIAAQwCAAAAkNADAAAAAAA=", "base64"], "meta": {"err": null, "status": {"Ok": null}, "fee": 5000, "preBalances": [10000000, 1000000, 1], "postBalances": [9745000, 1250000, 1], "innerInstructions": [], "logMessages": ["Program 11111111111111111111111111111111 invoke [1]", "Program 11111111111111111111111111111111 success"], "preTokenBalances": [], "postTokenBalances": [], "rewards": [], "loadedAddresses": {"writable": [], "readonly": []}, "computeUnitsConsumed": 150}}
+  - name: id-absent-in-block
+    summary: "Wrong slot: the block is available and does not contain the ID."
+    params:
+      - name: signature
+        value: "6dc39419fdd300318129027821a18c48a167cbadf49fcde9b77d4c014b932832"
+      - name: config
+        value:
+          slot: 4212
+    result:
+      name: transaction
+      value: null
+  - name: same-transaction-by-signature
+    summary: "Old client: `getTransaction` by signature, with no slot."
+    params:
+      - name: signature
+        value: "5U8enskZct6c6QFTWu6UapWuX5yqcmbf5ZHUFihr1RF6ftdEb89rVCHeJK3LQANcqVW5qve63scSvWXphRYnCMks"
+      - name: config
+        value:
+          encoding: base64
+          maxSupportedTransactionVersion: 0
+    result:
+      name: transaction
+      value: {"slot": 4211, "blockTime": 1765000000, "version": "legacy", "transactionIndex": 3, "transaction": ["Ad93LUWCtNFQAJF5lTVPmmQZYgjhS2881yW+eZ+VVXdcjnevtKSjcXGlW2jod3f4LB3JZaBKO5zGZhdfbRnCm6gBAAEDdL/4QYS2CWMdqrFPZLNujpYLXoTivLq4XQPaqxMXMjRIxYK3XrJtO4EYZ2EXklJQyUD1whZn050q+bpMEjp6FQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVRJ/SnFAw0PQKwfpv88vuJ2ow+k9glf62HVR8MpobfUBAgIAAQwCAAAAkNADAAAAAAA=", "base64"], "meta": {"err": null, "status": {"Ok": null}, "fee": 5000, "preBalances": [10000000, 1000000, 1], "postBalances": [9745000, 1250000, 1], "innerInstructions": [], "logMessages": ["Program 11111111111111111111111111111111 invoke [1]", "Program 11111111111111111111111111111111 success"], "preTokenBalances": [], "postTokenBalances": [], "rewards": [], "loadedAddresses": {"writable": [], "readonly": []}, "computeUnitsConsumed": 150}}
 implementations:
-  agave: { status: full }
+  agave: { status: partial, notes: "signature lookup only; config.slot is ignored" }
   cloudbreak: { status: none }
-  superbank: { status: partial, notes: "strict config-field rejection; extra non-standard slot param exists but is not part of this spec" }
+  superbank: { status: partial, notes: "signature lookup only; supports strict config-slot filtering and rejects unknown config fields" }

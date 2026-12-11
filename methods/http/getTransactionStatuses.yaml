@@ -1,0 +1,88 @@
+name: getTransactionStatuses
+status: standard
+summary: Returns recent execution statuses and landing slots by transaction ID.
+params:
+  - name: transactionIds
+    required: true
+    summary: Transaction IDs to look up, in result order.
+    schema:
+      type: array
+      maxItems: 256
+      items: { $ref: '#/components/schemas/TransactionId' }
+  - name: config
+    required: false
+    summary: Configuration object for the recent-status lookup.
+    schema:
+      type: object
+      additionalProperties: false
+      properties:
+        commitment: { $ref: '#/components/schemas/Commitment' }
+        minContextSlot: { $ref: '#/components/schemas/Slot' }
+result:
+  name: transactionStatuses
+  summary: Recent coverage and a status or null per requested ID.
+  schema:
+    type: object
+    required: [context, value]
+    properties:
+      context: { $ref: '#/components/schemas/RpcResponseContext' }
+      value:
+        type: object
+        required: [coverage, statuses]
+        properties:
+          coverage:
+            description: Illustrative inclusive coverage range pending the coverage decision.
+            type: object
+            required: [firstSlot, lastSlot]
+            properties:
+              firstSlot: { $ref: '#/components/schemas/Slot' }
+              lastSlot: { $ref: '#/components/schemas/Slot' }
+          statuses:
+            type: array
+            maxItems: 256
+            items:
+              oneOf:
+                - $ref: '#/components/schemas/TransactionStatus'
+                - type: 'null'
+                  description: The ID is absent within the established lookup coverage.
+errors:
+  - $ref: '#/components/errors/MinContextSlotNotReached'
+  - $ref: '#/components/errors/InvalidParams'
+examples:
+  - name: processed-and-absent
+    summary: "Sender knows the ID, not the slot: first poll at `processed`."
+    params:
+      - name: transactionIds
+        value:
+          - 2067a5c70262a9eca65e33fd5d2f8978059b89cb2545f71bededbd45b038b8cc
+          - 915252720be8113573188205a0716797470ac253affd9650fda3746df014c1dd
+      - name: config
+        value:
+          commitment: processed
+    result:
+      name: transactionStatuses
+      value: {"context": {"slot": 4986}, "value": {"coverage": {"firstSlot": 4676, "lastSlot": 4986}, "statuses": [{"slot": 4985, "confirmations": 0, "err": null, "status": {"Ok": null}, "confirmationStatus": "processed"}, null]}}
+  - name: confirmed-after-fork-switch
+    summary: "The same IDs later, at the default `confirmed`."
+    params:
+      - name: transactionIds
+        value:
+          - 2067a5c70262a9eca65e33fd5d2f8978059b89cb2545f71bededbd45b038b8cc
+          - 915252720be8113573188205a0716797470ac253affd9650fda3746df014c1dd
+    result:
+      name: transactionStatuses
+      value: {"context": {"slot": 5000}, "value": {"coverage": {"firstSlot": 4690, "lastSlot": 5000}, "statuses": [{"slot": 4987, "confirmations": 13, "err": null, "status": {"Ok": null}, "confirmationStatus": "confirmed"}, null]}}
+  - name: illustrative-unscoped-miss
+    summary: "Hash-only lookup with no requested scope."
+    params:
+      - name: transactionIds
+        value:
+          - 6dc39419fdd300318129027821a18c48a167cbadf49fcde9b77d4c014b932832
+          - 5af91948095da10c2b5e6bd3d068847c438abc2e211bfd4bcc9ae633d409e8d1
+    result:
+      name: transactionStatuses
+      value: {"context": {"slot": 5000}, "value": {"coverage": {"firstSlot": 4690, "lastSlot": 5000}, "statuses": [null, null]}}
+implementations:
+  agave: { status: none }
+  cloudbreak: { status: none }
+  superbank: { status: none }

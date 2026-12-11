@@ -35,7 +35,7 @@ InternalError:
 BlockCleanedUp:
   code: -32001
   message: "Block {slot} cleaned up, does not exist on node. First available block: {first_available_block}"
-  emittedBy: [getBlock]
+  emittedBy: [getBlock, getTransaction]
 SendTransactionPreflightFailure:
   code: -32002
   message: "Transaction simulation failed: {message}"
@@ -56,7 +56,7 @@ TransactionSignatureVerificationFailure:
 BlockNotAvailable:
   code: -32004
   message: "Block not available for slot {slot}"
-  emittedBy: [getBlock]
+  emittedBy: [getBlock, getTransaction]
 NodeUnhealthy:
   code: -32005
   message: Node is unhealthy
@@ -81,14 +81,14 @@ TransactionPrecompileVerificationFailure:
 SlotSkipped:
   code: -32007
   message: "Slot {slot} was skipped, or missing due to ledger jump to recent snapshot"
-  emittedBy: [getBlock]
+  emittedBy: [getBlock, getTransaction]
 NoSnapshot:
   code: -32008
   message: No snapshot
 LongTermStorageSlotSkipped:
   code: -32009
   message: "Slot {slot} was skipped, or missing in long-term storage"
-  emittedBy: [getBlock]
+  emittedBy: [getBlock, getTransaction]
 KeyExcludedFromSecondaryIndex:
   code: -32010
   message: "{index_key} excluded from account secondary indexes; this RPC method unavailable for key"
@@ -118,7 +118,7 @@ TransactionSignatureLenMismatch:
 BlockStatusNotAvailableYet:
   code: -32014
   message: "Block status not yet available for slot {slot}"
-  emittedBy: [getBlock]
+  emittedBy: [getBlock, getTransaction]
 UnsupportedTransactionVersion:
   code: -32015
   message: >-
@@ -134,7 +134,7 @@ MinContextSlotNotReached:
     required: [contextSlot]
     properties:
       contextSlot: { $ref: '#/components/schemas/Slot' }
-  emittedBy: [getBalance, getAccountInfo, getMultipleAccounts, getProgramAccounts, getTokenAccountsByOwner, getLatestBlockhash, getSlot, getBlockHeight, getBlocks, getBlocksWithLimit, getSignaturesForAddress, simulateTransaction, getSignatureStatuses]
+  emittedBy: [getBalance, getAccountInfo, getMultipleAccounts, getProgramAccounts, getTokenAccountsByOwner, getLatestBlockhash, getSlot, getBlockHeight, getBlocks, getBlocksWithLimit, getSignaturesForAddress, simulateTransaction, getSignatureStatuses, getTransactionStatuses]
 EpochRewardsPeriodActive:
   code: -32017
   message: "Epoch rewards period still active at slot {slot}"
